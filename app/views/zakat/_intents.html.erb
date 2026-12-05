@@ -1,0 +1,27 @@
+<%# locals: (assessment:, query:) %>
+<%# What each asset is held for: the ruling on property, vehicles and other assets depends on it. %>
+<% accounts = assessment.intent_accounts %>
+<% if accounts.any? %>
+  <%= render DS::Card.new(class: "gap-3") do %>
+    <div>
+      <h2 class="text-base font-medium text-primary"><%= t(".title") %></h2>
+      <p class="text-sm text-secondary"><%= t(".subtitle") %></p>
+    </div>
+
+    <%= styled_form_with url: zakat_path, method: :get, class: "space-y-3" do |f| %>
+      <%= render "zakat/query_fields", query: query, except: %i[intent] %>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <% accounts.each do |account| %>
+          <% other_asset = account.accountable_type == "OtherAsset" %>
+          <% options = assessment.intents_for(account).map { |intent| [ t(".intents.#{intent}"), intent ] } %>
+          <%= f.select "intent[#{account.id}]", options,
+                { label: account.name, include_blank: (t(".not_set") if other_asset),
+                  selected: assessment.intent_for(account) || ("personal" unless other_asset) } %>
+        <% end %>
+      </div>
+      <%= f.submit t(".recalculate") %>
+    <% end %>
+
+    <p class="text-xs text-secondary"><%= t(".hint") %></p>
+  <% end %>
+<% end %>

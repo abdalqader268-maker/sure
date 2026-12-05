@@ -1,0 +1,11 @@
+<%# locals: (query:, except: []) %>
+<%# Carries the page's settings through a form, including the per-account intents. %>
+<% query.except(*except).each do |key, value| %>
+  <% if value.is_a?(Hash) %>
+    <% value.each do |sub_key, sub_value| %>
+      <%= hidden_field_tag "#{key}[#{sub_key}]", sub_value, id: nil %>
+    <% end %>
+  <% else %>
+    <%= hidden_field_tag key, value, id: nil %>
+  <% end %>
+<% end %>

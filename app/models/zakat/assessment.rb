@@ -16,23 +16,105 @@ class Zakat::Assessment
   ZAKATABLE_TYPES = %w[Depository Investment Crypto].freeze
   EXEMPT_TYPES = %w[Property Vehicle].freeze
 
-  Row = Data.define(:account, :value, :treatment)
+  # Assets whose ruling depends on what the owner holds them for. Without a
+  # stated intent, property and vehicles count as personal use and other
+  # assets are left for review.
+  INTENT_TYPES = %w[Property Vehicle OtherAsset].freeze
+  INTENTS = %w[personal for_sale investment jewelry_worn jewelry_saved owed_to_me].freeze
+  # Intents that only make sense for other assets (jewellery, a loan given).
+  OTHER_ASSET_INTENTS = %w[jewelry_worn jewelry_saved owed_to_me].freeze
+  JEWELRY_INTENTS = %w[jewelry_worn jewelry_saved].freeze
+
+  # Retirement accounts: zakat on the full value, on what could be withdrawn
+  # today after penalty and tax, or none until the money is accessible.
+  RETIREMENT_OPTIONS = %w[full accessible exempt].freeze
+  RETIREMENT_SUBTYPES = %w[roth_401k roth_ira].freeze
+  ACCESSIBLE_SHARE = BigDecimal("0.7")
+
+  # Shares held long term: zakat on the market value, or on the zakatable
+  # assets behind them, which AAOIFI estimates at about 30% of the value.
+  SHARES_OPTIONS = %w[market long_term].freeze
+  LONG_TERM_SHARE = BigDecimal("0.3")
+
+  # share is the part of the value counted; below 1 only for the options above.
+  Row = Data.define(:account, :value, :treatment, :share)
   Category = Data.define(:accountable_type, :rows, :total, :counted, :zakat)
 
-  attr_reader :madhab, :nisab_basis, :currency
+  attr_reader :madhab, :nisab_basis, :currency, :retirement, :shares
 
-  def initialize(accounts:, currency:, madhab:, nisab_basis:, metal_prices:, extra: 0)
+  def initialize(accounts:, currency:, madhab:, nisab_basis:, metal_prices:, extra: 0, intents: {},
+                 retirement: "full", shares: "market")
     @accounts = accounts
     @currency = currency
     @madhab = madhab
     @nisab_basis = nisab_basis
     @metal_prices = metal_prices.transform_values(&:to_d)
     @requested_extra = [ extra.to_d, 0 ].max
+    @intents = intents.to_h.transform_keys(&:to_s).select { |_, intent| intent.in?(INTENTS) }
+    @retirement = retirement.presence_in(RETIREMENT_OPTIONS) || "full"
+    @shares = shares.presence_in(SHARES_OPTIONS) || "market"
+  end
+
+  # Accounts the owner can state an intent for, in display order.
+  def intent_accounts
+    @accounts.select { |account| account.accountable_type.in?(INTENT_TYPES) }
+  end
+
+  def intent_for(account)
+    @intents[account.id.to_s]
+  end
+
+  def intents_for(account)
+    account.accountable_type == "OtherAsset" ? INTENTS : INTENTS - OTHER_ASSET_INTENTS
+  end
+
+  def retirement?(account)
+    return false unless account.accountable_type == "Investment"
+
+    account.subtype.in?(RETIREMENT_SUBTYPES) ||
+      Investment::SUBTYPES.dig(account.subtype, :tax_treatment) == :tax_deferred
+  end
+
+  # How an asset is treated while its balance is positive.
+  def asset_treatment(account)
+    type = account.accountable_type
+
+    if madhab == "hanafi" && account.subtype.in?(MINOR_SUBTYPES)
+      :exempt
+    elsif (intent = intent_for(account)) && type.in?(INTENT_TYPES) && intent.in?(intents_for(account))
+      treatment_for_intent(intent)
+    elsif retirement?(account) && retirement == "exempt"
+      :deferred
+    elsif type.in?(ZAKATABLE_TYPES)
+      :zakatable
+    elsif type.in?(EXEMPT_TYPES)
+      :exempt
+    else
+      :review
+    end
+  end
+
+  # Debts reduce zakatable wealth, except for Shafi'is.
+  def debt_treatment
+    madhab == "shafii" ? :not_deducted : :deductible
+  end
+
+  # The part of a zakatable account's value that is counted.
+  def share_for(account)
+    return 1 unless account.accountable_type == "Investment"
+
+    if retirement?(account)
+      retirement == "accessible" ? ACCESSIBLE_SHARE : 1
+    else
+      shares == "long_term" ? LONG_TERM_SHARE : 1
+    end
   end
 
   def rows
     @rows ||= @accounts.map do |account|
-      Row.new(account: account, value: money(value_of(account)), treatment: treatment_for(account))
+      treatment = treatment_for(account)
+      share = treatment == :zakatable ? share_for(account) : 1
+      Row.new(account: account, value: money(value_of(account)), treatment: treatment, share: share)
     end
   end
 
@@ -117,19 +199,25 @@ class Zakat::Assessment
   end
 
   private
+    # An asset with a negative balance, such as an overdrawn bank account, is
+    # money owed, so it counts as a debt.
     def treatment_for(account)
-      type = account.accountable_type
-
-      if account.liability?
-        madhab == "shafii" ? :not_deducted : :deductible
-      elsif madhab == "hanafi" && account.subtype.in?(MINOR_SUBTYPES)
-        :exempt
-      elsif type.in?(ZAKATABLE_TYPES)
-        :zakatable
-      elsif type.in?(EXEMPT_TYPES)
-        :exempt
+      if account.liability? || account.balance.to_d.negative?
+        debt_treatment
       else
-        :review
+        asset_treatment(account)
+      end
+    end
+
+    # Goods held for sale and assets held as investments are zakatable at
+    # their value. Jewellery worn as adornment is zakatable for Hanafis only;
+    # jewellery kept as savings is zakatable for every school. Money lent to
+    # someone who will repay it is zakatable as if it were held.
+    def treatment_for_intent(intent)
+      case intent
+      when "personal" then :exempt
+      when "jewelry_worn" then madhab == "hanafi" ? :zakatable : :exempt
+      else :zakatable
       end
     end
 
@@ -140,7 +228,8 @@ class Zakat::Assessment
       if type_rows.first.account.liability?
         money(-total) if madhab.in?(%w[hanafi hanbali])
       else
-        money(type_rows.select { |row| row.treatment == :zakatable }.sum(BigDecimal(0)) { |row| row.value.amount })
+        overdrawn = madhab.in?(%w[hanafi hanbali]) ? sum_rows(type_rows, :deductible) : 0
+        money(sum_rows(type_rows, :zakatable) - overdrawn)
       end
     end
 
@@ -150,13 +239,19 @@ class Zakat::Assessment
     def zakat_share_for(type_rows)
       return nil if type_rows.first.account.liability?
 
-      zakatable = type_rows.select { |row| row.treatment == :zakatable }.sum(BigDecimal(0)) { |row| row.value.amount }
+      zakatable = sum_rows(type_rows, :zakatable)
       base = sum_of(:zakatable)
       money(base.positive? ? (zakat_due.amount * zakatable / base).round(2) : 0)
     end
 
     def sum_of(treatment)
-      rows.select { |row| row.treatment == treatment }.sum(BigDecimal(0)) { |row| row.value.amount }
+      sum_rows(rows, treatment)
+    end
+
+    # Counted value of the rows with this treatment: zakatable rows count only
+    # their share.
+    def sum_rows(some_rows, treatment)
+      some_rows.select { |row| row.treatment == treatment }.sum(BigDecimal(0)) { |row| row.value.amount * row.share }
     end
 
     # Balance in the family currency. An account with no rate is left out

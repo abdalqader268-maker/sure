@@ -1,4 +1,4 @@
-<% treatment_tones = { zakatable: :success, exempt: :neutral, deductible: :info, not_deducted: :warning, review: :warning } %>
+<% treatment_tones = { zakatable: :success, exempt: :neutral, deductible: :info, not_deducted: :warning, review: :warning, deferred: :neutral } %>
 <% a = @assessment %>
 
 <div class="space-y-6 pb-6 lg:pb-12">
@@ -22,9 +22,7 @@
             <%= render DS::Alert.new(message: t(".ask.unavailable"), variant: :info) %>
           <% end %>
           <%= styled_form_with url: ask_zakat_path, method: :post, class: "space-y-2", data: { turbo: false } do |f| %>
-            <% @query.each do |key, value| %>
-              <%= hidden_field_tag key, value, id: nil %>
-            <% end %>
+            <%= render "zakat/query_fields", query: @query %>
             <%= f.text_field :question, label: t(".ask.label"), placeholder: t(".ask.placeholder"),
                   maxlength: ZakatController::MAX_QUESTION_LENGTH, required: true, disabled: !ai_ready %>
             <%= render DS::Button.new(text: t(".ask.submit"), type: "submit", full_width: true, disabled: !ai_ready) %>
@@ -78,11 +76,29 @@
           <% end %>
         <% end %>
       </div>
+
+      <div class="space-y-2">
+        <p class="text-sm font-medium text-primary"><%= t(".retirement_label") %></p>
+        <%= render DS::SegmentedControl.new(aria_label: t(".retirement_label")) do |control| %>
+          <% Zakat::Assessment::RETIREMENT_OPTIONS.each do |option| %>
+            <% control.with_segment(t(".retirement_options.#{option}"), href: zakat_path(@query.merge(retirement: option)), active: option == a.retirement) %>
+          <% end %>
+        <% end %>
+      </div>
+
+      <div class="space-y-2">
+        <p class="text-sm font-medium text-primary"><%= t(".shares_label") %></p>
+        <%= render DS::SegmentedControl.new(aria_label: t(".shares_label")) do |control| %>
+          <% Zakat::Assessment::SHARES_OPTIONS.each do |option| %>
+            <% control.with_segment(t(".shares_options.#{option}"), href: zakat_path(@query.merge(shares: option)), active: option == a.shares) %>
+          <% end %>
+        <% end %>
+      </div>
     </div>
+    <p class="text-xs text-secondary"><%= t(".options_hint") %></p>
 
     <%= styled_form_with url: zakat_path, method: :get, class: "grid grid-cols-1 sm:grid-cols-4 gap-3 items-end" do |f| %>
-      <%= hidden_field_tag :madhab, a.madhab, id: nil %>
-      <%= hidden_field_tag :nisab_basis, a.nisab_basis, id: nil %>
+      <%= render "zakat/query_fields", query: @query, except: %i[gold_price silver_price extra] %>
       <%= f.number_field :gold_price, label: t(".gold_price_label", currency: a.currency), value: @query[:gold_price], min: 0, step: "0.01" %>
       <%= f.number_field :silver_price, label: t(".silver_price_label", currency: a.currency), value: @query[:silver_price], min: 0, step: "0.01" %>
       <%= f.number_field :extra, label: t(".extra_label", currency: a.currency), value: @query[:extra], min: 0, max: a.max_extra.amount.to_s("F"), step: "0.01" %>
@@ -143,6 +159,8 @@
     <% end %>
   </section>
 
+  <%= render "zakat/intents", assessment: a, query: @query %>
+
   <%# Every account, grouped by type %>
   <section class="space-y-3">
     <h2 class="text-lg font-medium text-primary"><%= t(".accounts_title") %></h2>
@@ -159,7 +177,9 @@
             <% table.with_column(t(".columns.account")) { |row| row.account.name } %>
             <% table.with_column(t(".columns.value"), numeric: true, class: "privacy-sensitive") { |row| format_money(row.value) } %>
             <% table.with_column(t(".columns.treatment")) do |row| %>
-              <%= render DS::Pill.new(label: t(".treatments.#{row.treatment}"), tone: treatment_tones.fetch(row.treatment), marker: false) %>
+              <% label = t(".treatments.#{row.treatment}") %>
+              <% label = t(".treatment_share", treatment: label, percent: (row.share * 100).to_i) if row.share < 1 %>
+              <%= render DS::Pill.new(label: label, tone: treatment_tones.fetch(row.treatment), marker: false) %>
             <% end %>
           <% end %>
         </div>

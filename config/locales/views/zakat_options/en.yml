@@ -1,0 +1,17 @@
+---
+en:
+  zakat:
+    show:
+      retirement_label: Retirement accounts
+      retirement_options:
+        full: Full value
+        accessible: Withdrawable now (70%)
+        exempt: Not until withdrawn
+      shares_label: Long-term shares
+      shares_options:
+        market: Market value
+        long_term: Company assets (30%)
+      options_hint: Scholars differ on both. Retirement accounts can be counted at full value, at what you could withdraw today after penalty and tax (about 70%), or not until you can reach the money. Shares held long term can be counted at market value, or, following AAOIFI, at the company's zakatable assets, about 30% of the value. An overdrawn account counts as a debt.
+      treatment_share: "%{treatment} (%{percent}%)"
+      treatments:
+        deferred: Not yet (retirement)

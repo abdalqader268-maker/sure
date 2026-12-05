@@ -32,7 +32,10 @@ class ZakatController < ApplicationController
         nisab_basis: params[:nisab_basis].presence_in(Zakat::Assessment::NISAB_BASES) || "gold",
         gold_price: amount_param(:gold_price, DEFAULT_METAL_PRICES["gold"]),
         silver_price: amount_param(:silver_price, DEFAULT_METAL_PRICES["silver"]),
-        extra: amount_param(:extra, 0)
+        extra: amount_param(:extra, 0),
+        retirement: params[:retirement].presence_in(Zakat::Assessment::RETIREMENT_OPTIONS) || "full",
+        shares: params[:shares].presence_in(Zakat::Assessment::SHARES_OPTIONS) || "market",
+        intent: intent_params
       }
 
       @assessment = Zakat::Assessment.new(
@@ -41,13 +44,25 @@ class ZakatController < ApplicationController
         madhab: @query[:madhab],
         nisab_basis: @query[:nisab_basis],
         metal_prices: { "gold" => @query[:gold_price], "silver" => @query[:silver_price] },
-        extra: @query[:extra]
+        extra: @query[:extra],
+        intents: @query[:intent],
+        retirement: @query[:retirement],
+        shares: @query[:shares]
       )
 
       # Carry the capped extra forward, so the input and links show what counts.
       @query[:extra] = plain_amount(@assessment.extra.amount)
 
       @hawl = Zakat::Hawl.new(@assessment)
+    end
+
+    # account id => intent, keeping only known intents.
+    def intent_params
+      raw = params[:intent]
+      return {} unless raw.respond_to?(:permit)
+
+      raw.permit(*raw.keys).to_h
+        .select { |id, intent| id.to_s.match?(/\A[\w-]+\z/) && intent.in?(Zakat::Assessment::INTENTS) }
     end
 
     # A non-negative decimal as a plain string ("100", "1.5"), so it

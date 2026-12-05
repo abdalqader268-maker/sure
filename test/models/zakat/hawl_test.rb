@@ -56,6 +56,16 @@ class Zakat::HawlTest < ActiveSupport::TestCase
     assert_equal @today - 150, hawl.began_on
   end
 
+  test "an overdrawn day breaks a Hanafi hawl" do
+    history @checking, 400 => 5000, 200 => -1000, 150 => 5000
+
+    hawl = hawl_for([ @checking ], madhab: "hanafi")
+
+    assert_equal :running, hawl.status
+    assert_equal @today - 151, hawl.broken_on
+    assert_equal @today - 150, hawl.began_on
+  end
+
   test "a Hanafi hawl starts when the nisab is reached if the year began below it" do
     history @checking, 400 => 1000, 300 => 5000
 

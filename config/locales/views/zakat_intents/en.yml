@@ -1,0 +1,16 @@
+---
+en:
+  zakat:
+    intents:
+      title: What is each asset for?
+      subtitle: Zakat on property, vehicles and other assets depends on why you hold them. Choose for each one and recalculate.
+      not_set: Not set (left for review)
+      intents:
+        personal: Personal use
+        for_sale: For sale (trade goods)
+        investment: Investment
+        jewelry_worn: Jewellery I wear
+        jewelry_saved: Jewellery kept as savings
+        owed_to_me: Money owed to me (expect it back)
+      recalculate: Recalculate
+      hint: Personal use is exempt. Goods for sale and investments are zakatable at their value. Jewellery you wear is zakatable for Hanafis only; jewellery kept as savings is zakatable for every school. Money owed to you by someone who will repay it is zakatable each year.

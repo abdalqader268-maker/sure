@@ -127,8 +127,30 @@ class Zakat::Hawl
   end
 
   private
+    # Assets count by their asset treatment, so a bank account overdrawn today
+    # still counts on the days it was in credit.
     def counted_rows
-      @counted_rows ||= assessment.rows.select { |row| row.treatment.in?(COUNTED_TREATMENTS) }
+      @counted_rows ||= assessment.rows.select do |row|
+        row.treatment.in?(COUNTED_TREATMENTS) || asset_treatment(row).in?(COUNTED_TREATMENTS)
+      end
+    end
+
+    def asset_treatment(row)
+      row.account.liability? ? row.treatment : assessment.asset_treatment(row.account)
+    end
+
+    # Adds one day's value to that day's totals: an asset below zero is a debt
+    # that day, and a zakatable asset counts only its share.
+    def add_value(totals, row, value)
+      if row.account.liability?
+        totals[row.treatment] += value.abs
+      elsif value.negative?
+        totals[assessment.debt_treatment] += -value
+      else
+        treatment = asset_treatment(row)
+        share = treatment == :zakatable ? assessment.share_for(row.account) : 1
+        totals[treatment] += value * share
+      end
     end
 
     def nisab_amount
@@ -172,7 +194,7 @@ class Zakat::Hawl
         totals = dates.map { Hash.new(BigDecimal(0)) }
 
         counted_rows.each do |row|
-          daily_values(row, dates).each_with_index { |value, i| totals[i][row.treatment] += value }
+          daily_values(row, dates).each_with_index { |value, i| add_value(totals[i], row, value) }
         end
 
         dates.zip(totals.map { |day| net_of(day) })
@@ -188,20 +210,22 @@ class Zakat::Hawl
     # The account's value on each date, carrying the last known balance
     # forward. Before its first balance, money and debts count as zero (they
     # started then), while exempt assets such as a house keep their first
-    # value: they existed, Sure just has no record of them yet.
+    # value: they existed, Sure just has no record of them yet. Asset values
+    # keep their sign, so an overdrawn day shows as negative.
     def daily_values(row, dates)
+      today = row.account.balance.to_d.negative? ? -row.value.amount : row.value.amount
       points = history[row.account.id]
-      return Array.new(dates.size, row.value.amount) if points.nil?
+      return Array.new(dates.size, today) if points.nil?
 
       rate = rate_for(row.account)
       index = -1
-      current = row.treatment == :exempt ? points.first.last.abs * rate : BigDecimal(0)
+      current = asset_treatment(row) == :exempt ? points.first.last * rate : BigDecimal(0)
 
       dates.map do |date|
-        next row.value.amount if date == as_of
+        next today if date == as_of
 
         index += 1 while index + 1 < points.size && points[index + 1].first <= date
-        current = points[index].last.abs * rate if index >= 0
+        current = points[index].last * rate if index >= 0
         current
       end
     end
