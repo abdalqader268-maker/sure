@@ -1,0 +1,88 @@
+---
+en:
+  zakat:
+    ask:
+      ai_unavailable: The assistant needs an AI provider. Add one in Settings to ask questions.
+    show:
+      title: Zakat
+      subtitle: An estimate of the zakat due on your accounts, following the school of law you choose.
+      madhab_label: School of law
+      madhabs:
+        hanafi: Hanafi
+        maliki: Maliki
+        shafii: Shafi'i
+        hanbali: Hanbali
+      nisab_basis_label: Nisab measured by
+      nisab_bases:
+        gold: Gold (%{grams} g)
+        silver: Silver (%{grams} g)
+      metals:
+        gold: gold
+        silver: silver
+      gold_price_label: Gold price per gram (%{currency})
+      silver_price_label: Silver price per gram (%{currency})
+      extra_label: Extra you choose to give (%{currency})
+      recalculate: Recalculate
+      extra_range: "The extra can be from 0 up to %{max}: your net wealth after the zakat due."
+      extra_capped: You cannot give more than you have, so the extra was limited to %{max}.
+      summary:
+        net: Net zakatable wealth
+        nisab: Nisab (%{grams} g of %{metal})
+        above_nisab: Your wealth reaches the nisab.
+        below_nisab: Below the nisab, so no zakat is due.
+        due: Zakat due (2.5%)
+        due_hint: The obligatory amount. It does not change with the extra.
+        total: Total you will give
+        total_hint: Zakat due plus %{extra} given voluntarily.
+      breakdown_title: How it is calculated
+      see_below: See below
+      columns:
+        category: Category
+        rule: Rule
+        total: Total value
+        counted: Counted
+        zakat: Zakat from it
+        account: Account
+        value: Value
+        treatment: Treatment
+      rules:
+        depository: Full balance is zakatable
+        investment: Market value is zakatable
+        crypto: Market value is zakatable
+        property: Exempt (home or rental); only rent received counts
+        vehicle: Exempt (personal use)
+        other_asset: Needs review (jewellery, trade goods, money owed to you)
+        credit_card: Debt, deducted by school
+        loan: Debt, deducted by school
+        other_liability: Debt, deducted by school
+      steps:
+        zakatable: Zakatable assets
+        debts: Debts deducted (%{madhab})
+        net: Net zakatable wealth
+        due: Zakat due at 2.5%
+      notes:
+        hanafi: "Hanafi: debts owed to people are deducted in full. Wealth owned by a child (UGMA, UTMA, SSY) carries no zakat."
+        maliki: "Maliki: debts are first set against assets you could sell that carry no zakat (a second car or home). Only what those cannot cover is deducted."
+        shafii: "Shafi'i: debts are not deducted. Zakat is due on the full value of zakatable assets."
+        hanbali: "Hanbali: debts that reduce your wealth are deducted in full before checking the nisab."
+      accounts_title: Accounts by category
+      treatments:
+        zakatable: Zakatable
+        exempt: Exempt
+        deductible: Deducted
+        not_deducted: Not deducted
+        review: Needs review
+      ask:
+        button: Ask AI
+        subtitle: The assistant answers with this page's figures and the school you chose.
+        answer_title: AI answer
+        disclaimer: AI answers can be wrong. For your own case, check with a scholar.
+        failed: The assistant couldn't answer right now. Try again in a moment.
+        label: Your question
+        placeholder: Is zakat due on my 401(k)?
+        submit: Ask
+        suggestions:
+          - Why is my zakat different between the schools?
+          - Should I use the gold or the silver nisab?
+          - Do I pay zakat on my house or car?
+        unavailable: The assistant needs an AI provider. An admin can add an OpenAI or Anthropic key in Settings, then you can ask questions here.

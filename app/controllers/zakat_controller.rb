@@ -1,0 +1,61 @@
+class ZakatController < ApplicationController
+  # Placeholders until metal prices come from a provider.
+  DEFAULT_METAL_PRICES = { "gold" => 100, "silver" => 1.5 }.freeze
+  MAX_QUESTION_LENGTH = 500
+
+  before_action :set_assessment
+
+  before_action :set_breadcrumbs
+
+  def show
+  end
+
+  # Answers in place on the Zakat page; the ask forms opt out of Turbo so this
+  # plain render replaces the page.
+  def ask
+    question = params[:question].to_s.strip.first(MAX_QUESTION_LENGTH)
+    return redirect_to(zakat_path(@query)) if question.blank?
+    return redirect_to(zakat_path(@query), alert: t(".ai_unavailable")) unless Current.user.ai_enabled?
+
+    @answer = Zakat::Assistant.new(@assessment, family: Current.family).ask(question)
+    render :show
+  end
+
+  private
+    def set_breadcrumbs
+      @breadcrumbs = [ [ t("breadcrumbs.home"), root_path ], [ t("breadcrumbs.zakat"), nil ] ]
+    end
+
+    def set_assessment
+      @query = {
+        madhab: params[:madhab].presence_in(Zakat::Assessment::MADHABS) || "hanafi",
+        nisab_basis: params[:nisab_basis].presence_in(Zakat::Assessment::NISAB_BASES) || "gold",
+        gold_price: amount_param(:gold_price, DEFAULT_METAL_PRICES["gold"]),
+        silver_price: amount_param(:silver_price, DEFAULT_METAL_PRICES["silver"]),
+        extra: amount_param(:extra, 0)
+      }
+
+      @assessment = Zakat::Assessment.new(
+        accounts: Current.user.accessible_accounts.visible.included_in_reports.alphabetically.to_a,
+        currency: Current.family.currency,
+        madhab: @query[:madhab],
+        nisab_basis: @query[:nisab_basis],
+        metal_prices: { "gold" => @query[:gold_price], "silver" => @query[:silver_price] },
+        extra: @query[:extra]
+      )
+
+      # Carry the capped extra forward, so the input and links show what counts.
+      @query[:extra] = plain_amount(@assessment.extra.amount)
+    end
+
+    # A non-negative decimal as a plain string ("100", "1.5"), so it
+    # round-trips through links and reads cleanly in the inputs.
+    def amount_param(key, default)
+      value = params[key].to_s.strip
+      plain_amount(value.blank? ? default.to_d : [ value.to_d, 0 ].max)
+    end
+
+    def plain_amount(amount)
+      amount.frac.zero? ? amount.to_i.to_s : amount.to_s("F")
+    end
+end
