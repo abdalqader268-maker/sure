@@ -15,3 +15,6 @@ en:
       treatment_share: "%{treatment} (%{percent}%)"
       treatments:
         deferred: Not yet (retirement)
+      metal_prices_live: "Prices start at today's market price per gram from Yahoo Finance (gold and silver futures, %{date}): %{prices}. You can change them."
+      metal_price: "%{metal} %{price}"
+      metal_prices_fallback: Today's market price could not be fetched for every metal, so a missing one uses a placeholder price. Enter today's price per gram.

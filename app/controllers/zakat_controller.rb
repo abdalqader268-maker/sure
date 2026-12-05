@@ -1,5 +1,5 @@
 class ZakatController < ApplicationController
-  # Placeholders until metal prices come from a provider.
+  # Used when today's market price cannot be fetched.
   DEFAULT_METAL_PRICES = { "gold" => 100, "silver" => 1.5 }.freeze
   MAX_QUESTION_LENGTH = 500
 
@@ -27,11 +27,13 @@ class ZakatController < ApplicationController
     end
 
     def set_assessment
+      @metal_quotes = Zakat::MetalPrices.new(currency: Current.family.currency).quotes
+
       @query = {
         madhab: params[:madhab].presence_in(Zakat::Assessment::MADHABS) || "hanafi",
         nisab_basis: params[:nisab_basis].presence_in(Zakat::Assessment::NISAB_BASES) || "gold",
-        gold_price: amount_param(:gold_price, DEFAULT_METAL_PRICES["gold"]),
-        silver_price: amount_param(:silver_price, DEFAULT_METAL_PRICES["silver"]),
+        gold_price: amount_param(:gold_price, default_metal_price("gold")),
+        silver_price: amount_param(:silver_price, default_metal_price("silver")),
         extra: amount_param(:extra, 0),
         retirement: params[:retirement].presence_in(Zakat::Assessment::RETIREMENT_OPTIONS) || "full",
         shares: params[:shares].presence_in(Zakat::Assessment::SHARES_OPTIONS) || "market",
@@ -63,6 +65,11 @@ class ZakatController < ApplicationController
 
       raw.permit(*raw.keys).to_h
         .select { |id, intent| id.to_s.match?(/\A[\w-]+\z/) && intent.in?(Zakat::Assessment::INTENTS) }
+    end
+
+    # Today's market price per gram, or the fixed fallback.
+    def default_metal_price(metal)
+      @metal_quotes[metal]&.per_gram || DEFAULT_METAL_PRICES[metal]
     end
 
     # A non-negative decimal as a plain string ("100", "1.5"), so it
