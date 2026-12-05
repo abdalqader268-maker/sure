@@ -18,7 +18,8 @@ Sure's demo data.
    net zakatable wealth, once it reaches 85 g of gold or 595 g of silver and has
    been held for a lunar year.
 2. **Debts cause the largest difference.** On the same accounts, the zakat due
-   can be nearly three times higher in one school than another: Hanafi and Hanbali deduct debts in full, Maliki
+   can be over seven times higher in one school than another on Sure's demo
+   data: Hanafi and Hanbali deduct debts in full, Maliki
    first sets them against exempt assets such as a home, and Shafi'i does not
    deduct them (§2.5, §7).
 3. **The hawl is measured differently.** Hanafis check only the start and end of
@@ -199,6 +200,9 @@ reading of the two rules together, not a ruling quoted from a single text.
 | Property bought to resell (trade) | Zakat on market value every year | Majority; Dar al-Ifta 16268 |
 | Land held without intent to trade | Not zakatable | Majority |
 | Money owed **to** the user (receivables) | Strong (collectable) debt: Hanafi and Hanbali pay for past years once received; Shafi'i pay yearly; Maliki pay one year on receipt. | al-Mawsu'a al-Fiqhiyya; fiqh.islamonline.net |
+| Money owed to the user that may not come back (*dayn da'if*, denied or owed by someone unable to pay) | Nothing is due while it is unpaid. Once repaid: Hanafis start a new hawl, Malikis pay for one year, Shafi'is and Hanbalis pay for every year it was owed. | al-Mawsu'a al-Fiqhiyya (*dayn*); Ibn Qudama, al-Mughni (*zakat al-dayn*) |
+| Zakat from past years left unpaid | A debt owed to the poor. Schools that deduct debts deduct it from this year's wealth; Shafi'is do not. The unpaid zakat itself stays owed. | al-Mawsu'a al-Fiqhiyya (*zakat*, *dayn*); Ibn Qudama, al-Mughni |
+| Jointly owned accounts | Zakat is on each owner's own share; each pays if their share (with their other wealth) reaches the nisab. | Majority; the Shafi'i *khulta* rule on mixed livestock does not extend to cash for most scholars |
 | Overdrawn bank account (negative balance) | Not wealth: the overdraft is money owed to the bank, so it is a debt, deducted where the school deducts debts. | Follows from §2.5 |
 | Interest-bearing savings | The principal is zakatable cash; the interest is not the owner's to keep and is given away in full, separately from zakat. | AAOIFI SS 35 |
 
@@ -230,7 +234,8 @@ should apply, which users can override per account.
 | **Property**: investment_property, multi_family_home, commercial | **Exempt value, rent counted as cash** | If the user marks it "for sale" or "investment" → zakatable at market value (§2.9) |
 | **Property**: plot, agri_land | Exempt unless marked "for sale" or "investment" | Crops (*'ushr*) are out of scope |
 | **Vehicle** | Exempt (personal use) | Zakatable if marked "for sale" or "investment" |
-| **OtherAsset** | Left for review until the user states the intent: personal use, for sale, investment, jewellery worn, jewellery kept as savings | Jewellery worn: Hanafi → zakatable, others → exempt. Kept as savings: zakatable for all (§2.6) |
+| **OtherAsset** | Left for review until the user states the intent: personal use, for sale, investment, jewellery worn, jewellery kept as savings, money owed to me, money owed that may not come back | Jewellery worn: Hanafi → zakatable, others → exempt. Kept as savings: zakatable for all (§2.6). Money owed: zakatable yearly; doubtful: nothing until repaid (§3) |
+| Any account with a **negative balance** | Debt (an overdraft is money owed to the bank) | Deducted where the school deducts debts |
 | **CreditCard** | Liability: full balance deductible (due now) | Shafi'i: not deducted |
 | **Loan**: mortgage, student, auto, home_equity, business, other | Liability: deduct **next 12 months of principal** (user enters monthly payment; default 0) | Hanafi/Hanbali/Maliki deduct; Shafi'i does not; Maliki first offsets against exempt assets |
 | **Loan**: line_of_credit | Liability: balance due now is deductible | |
@@ -243,26 +248,42 @@ should apply, which users can override per account.
 1. Every visible account included in reports gets a treatment from its type,
    subtype, the chosen school and any stated intent: *zakatable*, *exempt*,
    *deductible* (a debt the school deducts), *not deducted* (a debt under
-   Shafi'i) or *needs review*.
-2. Balances in other currencies are converted to the family currency at today's
+   Shafi'i), *not yet* (retirement money the user counts only once
+   withdrawn), *when repaid* (money owed that may not come back) or *needs
+   review*. An asset with a negative balance, such as an overdrawn account, is
+   treated as a debt.
+2. Only the user's share of each account is counted (100, 75, 50, 25 or 0%),
+   because zakat is owed by each person on their own wealth while Sure shows
+   the household. The share applies to balances and debts alike.
+3. Balances in other currencies are converted to the family currency at today's
    rate; an account with no rate is left out rather than counted at 1:1.
-3. Zakatable wealth = the sum of zakatable accounts.
-4. Deductions follow §2.5: in full for Hanafi and Hanbali, after setting debts
-   against exempt assets for Maliki, none for Shafi'i.
-5. Net wealth is compared with the nisab the user picks (gold 85 g or silver
-   595 g, at the price per gram they enter). At or above it, zakat due = 2.5%.
-6. The page breaks the result down by account type and shows how much of the
+4. Zakatable wealth = the sum of zakatable accounts. Two options count part of
+   an investment account's value: retirement accounts at the 70% that could be
+   withdrawn today after penalty and tax (AMJA), and long-term shares at 30%,
+   AAOIFI's estimate of a company's zakatable assets (§3). Retirement accounts
+   can also be counted in full or left out until withdrawn.
+5. Deductions follow §2.5: in full for Hanafi and Hanbali, after setting debts
+   against exempt assets for Maliki, none for Shafi'i. Zakat left unpaid from
+   past years, if the user enters it, is deducted the same way (§3).
+6. Net wealth is compared with the nisab the user picks (gold 85 g or silver
+   595 g). Prices per gram start at today's market price from Yahoo Finance,
+   which Sure already uses (gold and silver futures, converted from troy
+   ounces and to the family currency), and the user can change them. If Yahoo
+   is unavailable the last known price is reused with its date, or a
+   placeholder is shown with a note. At or above the nisab, zakat due = 2.5%.
+7. The page breaks the result down by account type and shows how much of the
    zakat each type contributes. Debts lower every type's share in proportion,
    so the shares add up to the zakat due.
-7. The user may give more than the obligation, up to the net wealth left after
+8. The user may give more than the obligation, up to the net wealth left after
    zakat. The extra is shown apart, as voluntary charity (*sadaqa*).
 
 ### 5.2 The hawl (`Zakat::Hawl`)
 
 The hawl is checked against Sure's daily balance history for the last 354 days.
 
-1. Each day's net wealth is computed with the same treatments and debt rules as
-   §5.1, so the last day matches the page's net wealth exactly.
+1. Each day's net wealth is computed with the same treatments, shares and debt
+   rules as §5.1, so the last day matches the page's net wealth exactly. An
+   account that was overdrawn on a given day counts as a debt that day.
 2. A day **breaks** the hawl when net wealth is below the nisab (Maliki,
    Shafi'i, Hanbali) or reaches zero (Hanafi, §2.2 and §2.10). The next day at
    or above the nisab starts a new hawl.
@@ -287,14 +308,18 @@ The hawl is checked against Sure's daily balance history for the last 354 days.
      a home at their first known value (they existed, Sure had no record);
    - both cases are listed on the page.
 
-### 5.3 Intent per asset (in review)
+### 5.3 Intent per asset
 
 A card lists every property, vehicle and other asset with a choice of intent:
-personal use, for sale, investment, and for other assets jewellery worn or
-jewellery kept as savings (§2.6, §2.9). Personal use is exempt; for sale and
-investment are zakatable at the account's value; jewellery follows §2.6 for the
-chosen school. Other assets with no stated intent stay "needs review" and are
-not counted, so the app never decides a disputed ruling for the user.
+personal use, for sale, investment, and for other assets jewellery worn,
+jewellery kept as savings, money owed to me, or money owed that may not come
+back (§2.6, §2.9, §3). Personal use is exempt; for sale and investment are
+zakatable at the account's value; jewellery follows §2.6 for the chosen
+school; money owed is zakatable, and doubtful money owed is not counted until
+repaid. Other assets with no stated intent stay "needs review" and are not
+counted, so the app never decides a disputed ruling for the user.
+
+A second card, collapsed by default, sets the user's share of each account.
 
 ### 5.4 Ask AI
 
@@ -308,37 +333,43 @@ reminder that the AI can be wrong and that complex cases need a scholar.
 
 | Ruling | Status | Notes |
 |---|---|---|
-| Rate, nisab by gold or silver (§1, §2.1) | Done | User picks the basis and enters metal prices |
+| Rate, nisab by gold or silver (§1, §2.1) | Done | User picks the basis; prices start at today's market price and can be changed |
 | Debt deduction per school (§2.5) | Done | Full balance of each debt |
+| Overdrawn accounts as debts (§3) | Done | Also day by day in the hawl |
+| User's share of each account (§3) | Done | 100, 75, 50, 25 or 0%, for balances, debts and the hawl |
 | Next 12 months of long-term loans (§2.5) | In progress | Option to deduct only a year of instalments |
 | Hawl per school, from daily history (§2.2, §2.10) | Done | Today's nisab and exchange rates are used for past days |
 | Money gained during the year (§2.3) | Done | Split shown for Maliki, Shafi'i, Hanbali |
 | Paying early (§2.8) | Done | Shown on the page and given to the assistant |
 | Minors' accounts (§2.7) | Done | Exempt for Hanafis |
-| Jewellery and trade goods by intent (§2.6, §2.9) | In review | Built and tested; intent chosen per account on the page |
+| Jewellery and trade goods by intent (§2.6, §2.9) | Done | Intent chosen per account on the page |
+| Money owed to the user, collectable or doubtful (§3) | Done | Intents on other assets |
+| Unpaid zakat from past years (§3) | Done | Entered in the settings; deducted except by Shafi'is |
 | Rental property (§3) | Done | Value exempt; rent is already in cash accounts |
-| Retirement accounts (§3) | Not yet | Counted at full balance today; the accessible-amount option is planned |
-| Long-term shares at a zakatable-asset ratio (§3) | Not yet | Shares count at full market value |
+| Retirement accounts (§3) | Done | Full value, 70% accessible, or not until withdrawn |
+| Long-term shares at a zakatable-asset ratio (§3) | Done | Market value or 30% |
 | Combining gold and silver for nisab (§2.4) | Not needed yet | Sure holds no physical gold or silver balances apart from gold investment subtypes |
-| Receivables, Maliki *muhtakir*, interest purification | Not yet | See §9 |
+| Maliki *muhtakir*, interest purification | Not yet | See §9 |
 | Solar-year rate of 2.577% | Not yet | Lunar year only |
 
 ## 7. Worked example on Sure's demo data
 
-The demo family's accounts give zakatable wealth of $580,410.52 (cash, investments
-and crypto) and debts of $380,731.60, mostly a $320,000 mortgage. The home
-($350,000) and two cars ($22,500) are exempt. With gold at $100/g the nisab is
-$8,500.
+The demo family's accounts give zakatable wealth of $515,493.52 (cash, investments
+and crypto) and debts of $445,648.60, mostly a $320,000 mortgage. The debts
+include the Marcus savings account, which is overdrawn by $64,917 and so counts
+as a debt (§3). The home ($350,000) and two cars ($22,500) are exempt. With gold
+at $100/g the nisab is $8,500; with the live price the nisab follows the market.
+All accounts are counted as wholly the user's.
 
 | School | Debts deducted | Net wealth | Zakat due | Hawl on the demo history |
 |---|---|---|---|---|
-| Hanafi | $380,731.60 | $199,678.92 | $4,991.97 | Not complete: debts covered all zakatable wealth on 21 Dec 2025, so the hawl restarted on 2 Jan 2026 |
-| Maliki | $8,231.60 | $572,178.92 | $14,304.47 | Complete; $366,021.81 held all year, zakat on it $9,150.55 |
-| Shafi'i | $0 | $580,410.52 | $14,510.26 | Complete; $373,447.23 held all year, zakat on it $9,336.18 |
-| Hanbali | $380,731.60 | $199,678.92 | $4,991.97 | Not complete: net wealth fell below the nisab on 15 Jan 2026, so the hawl restarted on 16 Jan 2026 |
+| Hanafi | $445,648.60 | $69,844.92 | $1,746.12 | Not complete: debts covered all zakatable wealth on 16 Jul 2026, so the hawl restarted on 31 Jul 2026 and completes on 20 Jul 2027 |
+| Maliki | $73,148.60 | $442,344.92 | $11,058.62 | Complete; $256,077.81 held all year, zakat on it $6,401.95 |
+| Shafi'i | $0 | $515,493.52 | $12,887.34 | Complete; $318,475.23 held all year, zakat on it $7,961.88 |
+| Hanbali | $445,648.60 | $69,844.92 | $1,746.12 | Not complete: net wealth fell below the nisab on 30 Jul 2026, so the hawl restarted on 31 Jul 2026 and completes on 20 Jul 2027 |
 
-The Maliki deduction is small because the $380,731.60 of debts is first set
-against the $372,500 of exempt home and cars, leaving $8,231.60. Choosing
+The Maliki deduction is smaller because the $445,648.60 of debts is first set
+against the $372,500 of exempt home and cars, leaving $73,148.60. Choosing
 "jewellery worn" for the $2,000 jewellery adds it to Hanafi wealth only;
 choosing "for sale" for the home adds $350,000 to zakatable wealth in every
 school. The demo history is generated data, so the hawl dates illustrate the
@@ -365,11 +396,11 @@ page shows which rules applied.
 
 ## 9. Assumptions and known limits
 
-- **Zakat is owed by individuals, but Sure groups accounts by family.** The feature
-  calculates per family by default. It can filter to accounts owned by one user,
-  but it does not split jointly-owned accounts.
-- **Gold and silver prices** are entered by the user as a price per gram in the
-  family currency. Sure has no reliable bullion price feed for every currency.
+- **Zakat is owed by individuals, but Sure groups accounts by family.** The user
+  sets their share of each account; the share is not saved and starts at 100%.
+- **Gold and silver prices** come from futures prices, which usually sit within
+  about 1% of spot. Yahoo limits how often it is asked, so a price may be up to
+  six hours old, or older with its date shown when Yahoo is unavailable.
 - **Past days use today's prices.** The hawl check values every past day at
   today's nisab and exchange rates, not the prices of that day.
 - **Per-deposit hawls** (Shafi'i/Hanbali/Maliki *mal mustafad*) are approximated
@@ -380,15 +411,19 @@ page shows which rules applied.
   can be off by a day.
 - **Gaps in history** are flagged rather than filled: accounts with no history,
   or history that starts during the year, are listed on the page (§5.2).
-- **Negative asset balances** are counted at their absolute value today. An
-  overdrawn account should be treated as a debt instead (§3); this is a known bug.
-- **Intent is not saved.** The intent chosen for each asset lives in the page's
-  link, like the other settings, and resets when the page is opened afresh.
+- **Settings are not saved.** Intents, shares and options live in the page's
+  link and reset when the page is opened afresh.
+- **The 70% accessible share** of retirement accounts assumes a 10% penalty and
+  about 20% tax; the real figure depends on the user's tax position.
+- **Doubtful money owed** is left out until repaid; the page does not track it
+  to work out the zakat due on repayment.
+- **The AI assistant** is given the page's figures, not the options behind them.
 - **The default nisab is gold for every school.** §2.1 suggests the lower of the
   two for Hanafi and Hanbali users; the user can switch to silver.
-- **Maliki *muhtakir*** (pay once on sale) and **receivables** are not modelled.
-- **Company-level zakatable-asset ratios** for shares are a single user-editable
-  percentage, not per-security financial data.
+- **Maliki *muhtakir*** (pay once on sale) is not modelled.
+- **Company-level zakatable-asset ratios** for shares are a single 30% estimate,
+  not per-security financial data, and apply to every non-retirement
+  investment account when chosen.
 - **Interest purification** is shown as a separate amount when transactions are
   categorised as interest income. It is not zakat.
 - **Livestock, crops, minerals and zakat al-fitr** are not supported.
