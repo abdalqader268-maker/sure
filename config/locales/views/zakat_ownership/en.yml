@@ -1,0 +1,16 @@
+---
+en:
+  zakat:
+    ownership:
+      title: How much of each account is yours?
+      subtitle: Zakat is due on each person's own wealth, and Sure shows the whole household. Set your share of shared accounts or accounts that belong to someone else.
+      options:
+        "100": 100% (all mine)
+        "75": 75%
+        "50": 50% (shared equally)
+        "25": 25%
+        "0": 0% (not mine)
+      recalculate: Recalculate
+      hint: Only your share of each balance and of each debt is counted, including for the hawl. Each owner whose share reaches the nisab pays zakat on it separately.
+    show:
+      owned_share: "%{name} (%{percent}% yours)"

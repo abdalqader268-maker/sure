@@ -37,7 +37,8 @@ class ZakatController < ApplicationController
         extra: amount_param(:extra, 0),
         retirement: params[:retirement].presence_in(Zakat::Assessment::RETIREMENT_OPTIONS) || "full",
         shares: params[:shares].presence_in(Zakat::Assessment::SHARES_OPTIONS) || "market",
-        intent: intent_params
+        intent: intent_params,
+        ownership: ownership_params
       }
 
       @assessment = Zakat::Assessment.new(
@@ -49,7 +50,8 @@ class ZakatController < ApplicationController
         extra: @query[:extra],
         intents: @query[:intent],
         retirement: @query[:retirement],
-        shares: @query[:shares]
+        shares: @query[:shares],
+        ownership: @query[:ownership]
       )
 
       # Carry the capped extra forward, so the input and links show what counts.
@@ -65,6 +67,17 @@ class ZakatController < ApplicationController
 
       raw.permit(*raw.keys).to_h
         .select { |id, intent| id.to_s.match?(/\A[\w-]+\z/) && intent.in?(Zakat::Assessment::INTENTS) }
+    end
+
+    # account id => the user's share in percent, keeping only shares below
+    # 100 (the default) so links stay short.
+    def ownership_params
+      raw = params[:ownership]
+      return {} unless raw.respond_to?(:permit)
+
+      raw.permit(*raw.keys).to_h
+        .select { |id, percent| id.to_s.match?(/\A[\w-]+\z/) && percent.to_s.match?(/\A\d{1,3}\z/) && percent.to_i < 100 }
+        .transform_values(&:to_i)
     end
 
     # Today's market price per gram, or the fixed fallback.

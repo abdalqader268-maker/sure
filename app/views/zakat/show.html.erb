@@ -171,6 +171,8 @@
 
   <%= render "zakat/intents", assessment: a, query: @query %>
 
+  <%= render "zakat/ownership", assessment: a, query: @query %>
+
   <%# Every account, grouped by type %>
   <section class="space-y-3">
     <h2 class="text-lg font-medium text-primary"><%= t(".accounts_title") %></h2>
@@ -184,7 +186,10 @@
         <% end %>
         <div class="mt-3">
           <%= render DS::Table.new(rows: category.rows, inset: true) do |table| %>
-            <% table.with_column(t(".columns.account")) { |row| row.account.name } %>
+            <% table.with_column(t(".columns.account")) do |row| %>
+              <% owned = a.ownership_for(row.account) %>
+              <%= owned < 100 ? t(".owned_share", name: row.account.name, percent: owned) : row.account.name %>
+            <% end %>
             <% table.with_column(t(".columns.value"), numeric: true, class: "privacy-sensitive") { |row| format_money(row.value) } %>
             <% table.with_column(t(".columns.treatment")) do |row| %>
               <% label = t(".treatments.#{row.treatment}") %>

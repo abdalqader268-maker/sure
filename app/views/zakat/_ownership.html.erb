@@ -1,0 +1,25 @@
+<%# locals: (assessment:, query:) %>
+<%# The user's share of each account: zakat is due on each person's own wealth. %>
+<% options = Zakat::Assessment::OWNERSHIP_OPTIONS.map { |percent| [ t(".options.#{percent}"), percent ] } %>
+<%= render DS::Disclosure.new(variant: :card, open: query[:ownership].present?) do |disclosure| %>
+  <% disclosure.with_summary_content do %>
+    <div>
+      <p class="font-medium text-primary"><%= t(".title") %></p>
+      <p class="text-sm text-secondary"><%= t(".subtitle") %></p>
+    </div>
+  <% end %>
+
+  <div class="mt-3 space-y-3">
+    <%= styled_form_with url: zakat_path, method: :get, class: "space-y-3" do |f| %>
+      <%= render "zakat/query_fields", query: query, except: %i[ownership] %>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <% assessment.accounts.each do |account| %>
+          <%= f.select "ownership[#{account.id}]", options,
+                { label: account.name, selected: assessment.ownership_for(account) } %>
+        <% end %>
+      </div>
+      <%= f.submit t(".recalculate") %>
+    <% end %>
+    <p class="text-xs text-secondary"><%= t(".hint") %></p>
+  </div>
+<% end %>

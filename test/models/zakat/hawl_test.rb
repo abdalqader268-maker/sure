@@ -56,6 +56,16 @@ class Zakat::HawlTest < ActiveSupport::TestCase
     assert_equal @today - 150, hawl.began_on
   end
 
+  test "the hawl counts only the user's share of past balances" do
+    history @checking, 400 => 5000, 200 => 4000, 150 => 5000
+
+    # 4,000 is above the 3,400 nisab, but 80% of it (3,200) is below.
+    assert_equal :complete, hawl_for([ @checking ], madhab: "shafii").status
+    hawl = hawl_for([ @checking ], madhab: "shafii", ownership: { @checking.id => 80 })
+    assert_equal :running, hawl.status
+    assert_equal @today - 151, hawl.broken_on
+  end
+
   test "an overdrawn day breaks a Hanafi hawl" do
     history @checking, 400 => 5000, 200 => -1000, 150 => 5000
 
@@ -190,10 +200,10 @@ class Zakat::HawlTest < ActiveSupport::TestCase
       end
     end
 
-    def hawl_for(accounts, madhab:, gold_price: GOLD_PRICE)
+    def hawl_for(accounts, madhab:, gold_price: GOLD_PRICE, ownership: {})
       assessment = Zakat::Assessment.new(
         accounts: accounts, currency: "USD", madhab: madhab, nisab_basis: "gold",
-        metal_prices: { "gold" => gold_price, "silver" => 1 }
+        metal_prices: { "gold" => gold_price, "silver" => 1 }, ownership: ownership
       )
       Zakat::Hawl.new(assessment, as_of: @today)
     end

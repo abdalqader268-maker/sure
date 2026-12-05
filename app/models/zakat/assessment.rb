@@ -36,14 +36,18 @@ class Zakat::Assessment
   SHARES_OPTIONS = %w[market long_term].freeze
   LONG_TERM_SHARE = BigDecimal("0.3")
 
+  # Zakat is due on each person's own wealth, while Sure shows a household's
+  # accounts. The user's share of each account, in percent.
+  OWNERSHIP_OPTIONS = [ 100, 75, 50, 25, 0 ].freeze
+
   # share is the part of the value counted; below 1 only for the options above.
   Row = Data.define(:account, :value, :treatment, :share)
   Category = Data.define(:accountable_type, :rows, :total, :counted, :zakat)
 
-  attr_reader :madhab, :nisab_basis, :currency, :retirement, :shares
+  attr_reader :accounts, :madhab, :nisab_basis, :currency, :retirement, :shares
 
   def initialize(accounts:, currency:, madhab:, nisab_basis:, metal_prices:, extra: 0, intents: {},
-                 retirement: "full", shares: "market")
+                 retirement: "full", shares: "market", ownership: {})
     @accounts = accounts
     @currency = currency
     @madhab = madhab
@@ -53,6 +57,17 @@ class Zakat::Assessment
     @intents = intents.to_h.transform_keys(&:to_s).select { |_, intent| intent.in?(INTENTS) }
     @retirement = retirement.presence_in(RETIREMENT_OPTIONS) || "full"
     @shares = shares.presence_in(SHARES_OPTIONS) || "market"
+    @ownership = ownership.to_h.to_h { |id, percent| [ id.to_s, percent.to_i ] }
+      .select { |_, percent| percent.between?(0, 100) }
+  end
+
+  # The user's share of the account, in percent.
+  def ownership_for(account)
+    @ownership.fetch(account.id.to_s, 100)
+  end
+
+  def owned_fraction(account)
+    BigDecimal(ownership_for(account)) / 100
   end
 
   # Accounts the owner can state an intent for, in display order.
@@ -254,10 +269,11 @@ class Zakat::Assessment
       some_rows.select { |row| row.treatment == treatment }.sum(BigDecimal(0)) { |row| row.value.amount * row.share }
     end
 
-    # Balance in the family currency. An account with no rate is left out
-    # rather than counted at 1, as Accountable.balance_money does.
+    # The user's share of the balance, in the family currency. An account with
+    # no rate is left out rather than counted at 1, as
+    # Accountable.balance_money does.
     def value_of(account)
-      balance = account.balance.to_d.abs
+      balance = account.balance.to_d.abs * owned_fraction(account)
       return balance if account.currency == currency
 
       rate = rates[account.currency]

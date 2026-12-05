@@ -217,7 +217,7 @@ class Zakat::Hawl
       points = history[row.account.id]
       return Array.new(dates.size, today) if points.nil?
 
-      rate = rate_for(row.account)
+      rate = rate_for(row.account) * assessment.owned_fraction(row.account)
       index = -1
       current = asset_treatment(row) == :exempt ? points.first.last * rate : BigDecimal(0)
 
