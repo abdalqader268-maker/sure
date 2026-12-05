@@ -117,6 +117,8 @@
     <% end %>
   </div>
 
+  <%= render "zakat/hawl", hawl: @hawl %>
+
   <%# How the figure is reached, one line per account type %>
   <section class="space-y-3">
     <h2 class="text-lg font-medium text-primary"><%= t(".breakdown_title") %></h2>

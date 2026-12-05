@@ -17,7 +17,7 @@ class ZakatController < ApplicationController
     return redirect_to(zakat_path(@query)) if question.blank?
     return redirect_to(zakat_path(@query), alert: t(".ai_unavailable")) unless Current.user.ai_enabled?
 
-    @answer = Zakat::Assistant.new(@assessment, family: Current.family).ask(question)
+    @answer = Zakat::Assistant.new(@assessment, hawl: @hawl, family: Current.family).ask(question)
     render :show
   end
 
@@ -46,6 +46,8 @@ class ZakatController < ApplicationController
 
       # Carry the capped extra forward, so the input and links show what counts.
       @query[:extra] = plain_amount(@assessment.extra.amount)
+
+      @hawl = Zakat::Hawl.new(@assessment)
     end
 
     # A non-negative decimal as a plain string ("100", "1.5"), so it

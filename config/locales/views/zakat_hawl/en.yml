@@ -1,0 +1,41 @@
+---
+en:
+  zakat:
+    hawl:
+      title: Hawl (lunar year)
+      statuses:
+        complete: Complete
+        running: Not complete yet
+        short_history: Can't be checked
+        below_nisab: Not running
+      complete: You've held at least the nisab for a full lunar year, since %{since}, so zakat is due now.
+      hanafi_dip: Your wealth dropped below the nisab on %{date}. For Hanafis only the start and end of the year count, so the hawl continues.
+      hanafi_gains: Money gained during the year joins this hawl, so zakat is due on all of it now.
+      columns:
+        part: Wealth
+        amount: Amount
+        zakat: Zakat now
+      held_all_year: Held all year (lowest point)
+      gained_during_year: Gained during the year
+      own_hawl: Its own hawl
+      gains_rule: For the %{school} school, money gained during the year starts its own hawl, so zakat on it is due a lunar year after it arrived. Paying it early, with the rest, is allowed.
+      maliki_profit: Profit on money you already held is the exception; it follows that money's hawl.
+      running:
+        one: Your hawl started on %{began} and completes on %{due}, in 1 day.
+        other: Your hawl started on %{began} and completes on %{due}, in %{count} days.
+      broken: Your net wealth fell below the nisab on %{date}, which restarts the hawl for the %{school} school.
+      broken_hanafi: Your net wealth fell to zero on %{date}, which restarts the hawl even for Hanafis.
+      started_below: Your wealth was below the nisab a lunar year ago, so the hawl started when it reached the nisab.
+      not_due_yet: Zakat isn't due until the hawl completes. The figures on this page are what it would be today.
+      early_allowed: The %{school} school allows paying early, since you already own the nisab.
+      early_maliki: The Maliki school generally does not allow paying before the hawl completes.
+      short_history: Sure has your balances only since %{date}, less than a lunar year, so the hawl can't be checked. If you've held the nisab for a lunar year, zakat is due.
+      no_history: Sure has no balance history for these accounts, so the hawl can't be checked. If you've held the nisab for a lunar year, zakat is due.
+      below_nisab: Your net wealth is below the nisab, so no hawl is running. It starts on the day you reach the nisab.
+      partial:
+        one: "%{names} has balances only from partway through the year. Before that, money and debts count as zero, and property at its first known value."
+        other: "%{count} accounts have balances only from partway through the year: %{names}. Before that, money and debts count as zero, and property at its first known value."
+      undated:
+        one: One account has no balance history; its current balance is used for every day.
+        other: "%{count} accounts have no balance history; their current balance is used for every day."
+      method: Checked against your daily balances over the last %{days} days, at today's nisab and exchange rates.

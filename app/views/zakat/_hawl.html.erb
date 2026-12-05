@@ -1,0 +1,71 @@
+<%# locals: (hawl:) %>
+<% status_tones = { complete: :success, running: :warning, short_history: :info, below_nisab: :neutral } %>
+<% school = t("zakat.show.madhabs.#{hawl.assessment.madhab}") %>
+
+<%= render DS::Card.new(class: "gap-3") do %>
+  <div class="flex flex-wrap items-center justify-between gap-2">
+    <div class="flex items-center gap-2">
+      <%= icon("calendar-clock", size: "sm") %>
+      <h2 class="text-base font-medium text-primary"><%= t(".title") %></h2>
+    </div>
+    <%= render DS::Pill.new(label: t(".statuses.#{hawl.status}"), tone: status_tones.fetch(hawl.status), marker: false) %>
+  </div>
+
+  <% case hawl.status %>
+  <% when :complete %>
+    <p class="text-sm text-primary"><%= t(".complete", since: l(hawl.start_date, format: :long)) %></p>
+
+    <% if hawl.hanafi? %>
+      <% if hawl.dipped_on %>
+        <p class="text-sm text-secondary"><%= t(".hanafi_dip", date: l(hawl.dipped_on, format: :long)) %></p>
+      <% end %>
+      <p class="text-sm text-secondary"><%= t(".hanafi_gains") %></p>
+    <% else %>
+      <% parts = [
+           { label: t(".held_all_year"), amount: format_money(hawl.held_all_year), zakat: format_money(hawl.zakat_on_held) },
+           { label: t(".gained_during_year"), amount: format_money(hawl.gained_during_year), zakat: t(".own_hawl") }
+         ] %>
+      <%= render DS::Table.new(rows: parts, inset: true, label: t(".title")) do |table| %>
+        <% table.with_column(t(".columns.part")) { |part| part[:label] } %>
+        <% table.with_column(t(".columns.amount"), numeric: true, class: "privacy-sensitive") { |part| part[:amount] } %>
+        <% table.with_column(t(".columns.zakat"), numeric: true, class: "privacy-sensitive") { |part| part[:zakat] } %>
+      <% end %>
+      <p class="text-sm text-secondary"><%= t(".gains_rule", school: school) %></p>
+      <% if hawl.assessment.madhab == "maliki" %>
+        <p class="text-sm text-secondary"><%= t(".maliki_profit") %></p>
+      <% end %>
+    <% end %>
+
+  <% when :running %>
+    <p class="text-sm text-primary">
+      <%= t(".running", began: l(hawl.began_on, format: :long), due: l(hawl.due_on, format: :long), count: hawl.days_left) %>
+    </p>
+    <% if hawl.broken_on %>
+      <p class="text-sm text-secondary">
+        <%= t(hawl.hanafi? ? ".broken_hanafi" : ".broken", date: l(hawl.broken_on, format: :long), school: school) %>
+      </p>
+    <% else %>
+      <p class="text-sm text-secondary"><%= t(".started_below", school: school) %></p>
+    <% end %>
+    <%= render DS::Alert.new(message: t(".not_due_yet"), variant: :warning) %>
+    <p class="text-sm text-secondary"><%= t(hawl.assessment.madhab == "maliki" ? ".early_maliki" : ".early_allowed", school: school) %></p>
+
+  <% when :short_history %>
+    <p class="text-sm text-primary">
+      <%= hawl.history_starts_on ? t(".short_history", date: l(hawl.history_starts_on, format: :long)) : t(".no_history") %>
+    </p>
+
+  <% else %>
+    <p class="text-sm text-primary"><%= t(".below_nisab") %></p>
+  <% end %>
+
+  <% if hawl.partial_accounts.any? %>
+    <p class="text-xs text-secondary">
+      <%= t(".partial", count: hawl.partial_accounts.size, names: hawl.partial_accounts.map(&:name).to_sentence) %>
+    </p>
+  <% end %>
+  <% if hawl.undated_accounts.any? %>
+    <p class="text-xs text-secondary"><%= t(".undated", count: hawl.undated_accounts.size) %></p>
+  <% end %>
+  <p class="text-xs text-subdued"><%= t(".method", days: Zakat::Hawl::LUNAR_YEAR_DAYS) %></p>
+<% end %>
