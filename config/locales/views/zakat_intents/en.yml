@@ -12,5 +12,6 @@ en:
         jewelry_worn: Jewellery I wear
         jewelry_saved: Jewellery kept as savings
         owed_to_me: Money owed to me (expect it back)
+        owed_doubtful: Money owed to me (may not come back)
       recalculate: Recalculate
-      hint: Personal use is exempt. Goods for sale and investments are zakatable at their value. Jewellery you wear is zakatable for Hanafis only; jewellery kept as savings is zakatable for every school. Money owed to you by someone who will repay it is zakatable each year.
+      hint: "Personal use is exempt. Goods for sale and investments are zakatable at their value. Jewellery you wear is zakatable for Hanafis only; jewellery kept as savings is zakatable for every school. Money owed to you by someone who will repay it is zakatable each year. Money that may not come back owes nothing until it is repaid: Hanafis then start a new hawl, Malikis pay for one year, and Shafi'is and Hanbalis pay for every year it was owed."

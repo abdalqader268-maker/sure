@@ -1,4 +1,4 @@
-<% treatment_tones = { zakatable: :success, exempt: :neutral, deductible: :info, not_deducted: :warning, review: :warning, deferred: :neutral } %>
+<% treatment_tones = { zakatable: :success, exempt: :neutral, deductible: :info, not_deducted: :warning, review: :warning, deferred: :neutral, on_repayment: :neutral } %>
 <% a = @assessment %>
 
 <div class="space-y-6 pb-6 lg:pb-12">
@@ -97,11 +97,12 @@
     </div>
     <p class="text-xs text-secondary"><%= t(".options_hint") %></p>
 
-    <%= styled_form_with url: zakat_path, method: :get, class: "grid grid-cols-1 sm:grid-cols-4 gap-3 items-end" do |f| %>
-      <%= render "zakat/query_fields", query: @query, except: %i[gold_price silver_price extra] %>
+    <%= styled_form_with url: zakat_path, method: :get, class: "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 items-end" do |f| %>
+      <%= render "zakat/query_fields", query: @query, except: %i[gold_price silver_price extra past_zakat] %>
       <%= f.number_field :gold_price, label: t(".gold_price_label", currency: a.currency), value: @query[:gold_price], min: 0, step: "0.01" %>
       <%= f.number_field :silver_price, label: t(".silver_price_label", currency: a.currency), value: @query[:silver_price], min: 0, step: "0.01" %>
       <%= f.number_field :extra, label: t(".extra_label", currency: a.currency), value: @query[:extra], min: 0, max: a.max_extra.amount.to_s("F"), step: "0.01" %>
+      <%= f.number_field :past_zakat, label: t(".past_zakat_label", currency: a.currency), value: @query[:past_zakat], min: 0, step: "0.01" %>
       <%= f.submit t(".recalculate") %>
     <% end %>
     <p class="text-xs text-secondary">
@@ -163,6 +164,9 @@
     <%= render DS::Card.new(class: "gap-2 text-sm") do %>
       <div class="flex justify-between"><span class="text-secondary"><%= t(".steps.zakatable") %></span><span class="text-primary privacy-sensitive"><%= format_money(a.zakatable_total) %></span></div>
       <div class="flex justify-between"><span class="text-secondary"><%= t(".steps.debts", madhab: t(".madhabs.#{a.madhab}")) %></span><span class="text-primary privacy-sensitive">−<%= format_money(a.deductions_total) %></span></div>
+      <% if a.past_zakat.amount.positive? %>
+        <p class="text-xs text-secondary"><%= t(a.past_zakat_deducted? ? ".past_zakat_deducted" : ".past_zakat_not_deducted", amount: format_money(a.past_zakat)) %></p>
+      <% end %>
       <div class="flex justify-between font-medium"><span class="text-primary"><%= t(".steps.net") %></span><span class="text-primary privacy-sensitive"><%= format_money(a.net_total) %></span></div>
       <div class="flex justify-between font-medium"><span class="text-primary"><%= t(".steps.due") %></span><span class="text-primary privacy-sensitive"><%= format_money(a.zakat_due) %></span></div>
       <p class="text-xs text-secondary pt-2"><%= t(".notes.#{a.madhab}") %></p>

@@ -20,9 +20,9 @@ class Zakat::Assessment
   # stated intent, property and vehicles count as personal use and other
   # assets are left for review.
   INTENT_TYPES = %w[Property Vehicle OtherAsset].freeze
-  INTENTS = %w[personal for_sale investment jewelry_worn jewelry_saved owed_to_me].freeze
+  INTENTS = %w[personal for_sale investment jewelry_worn jewelry_saved owed_to_me owed_doubtful].freeze
   # Intents that only make sense for other assets (jewellery, a loan given).
-  OTHER_ASSET_INTENTS = %w[jewelry_worn jewelry_saved owed_to_me].freeze
+  OTHER_ASSET_INTENTS = %w[jewelry_worn jewelry_saved owed_to_me owed_doubtful].freeze
   JEWELRY_INTENTS = %w[jewelry_worn jewelry_saved].freeze
 
   # Retirement accounts: zakat on the full value, on what could be withdrawn
@@ -47,7 +47,7 @@ class Zakat::Assessment
   attr_reader :accounts, :madhab, :nisab_basis, :currency, :retirement, :shares
 
   def initialize(accounts:, currency:, madhab:, nisab_basis:, metal_prices:, extra: 0, intents: {},
-                 retirement: "full", shares: "market", ownership: {})
+                 retirement: "full", shares: "market", ownership: {}, past_zakat: 0)
     @accounts = accounts
     @currency = currency
     @madhab = madhab
@@ -59,6 +59,17 @@ class Zakat::Assessment
     @shares = shares.presence_in(SHARES_OPTIONS) || "market"
     @ownership = ownership.to_h.to_h { |id, percent| [ id.to_s, percent.to_i ] }
       .select { |_, percent| percent.between?(0, 100) }
+    @past_zakat = [ past_zakat.to_d, 0 ].max
+  end
+
+  # Zakat from past years that is still unpaid. It is a debt owed to the poor:
+  # schools that deduct debts deduct it too, and Shafi'is do not.
+  def past_zakat
+    money(@past_zakat)
+  end
+
+  def past_zakat_deducted?
+    @past_zakat.positive? && debt_treatment == :deductible
   end
 
   # The user's share of the account, in percent.
@@ -152,6 +163,7 @@ class Zakat::Assessment
   # sell; only the part those cannot cover reduces zakatable wealth.
   def deductions_total
     debts = sum_of(:deductible)
+    debts += @past_zakat if past_zakat_deducted?
     debts = [ debts - sum_of(:exempt), 0 ].max if madhab == "maliki"
     money(debts)
   end
@@ -227,10 +239,12 @@ class Zakat::Assessment
     # Goods held for sale and assets held as investments are zakatable at
     # their value. Jewellery worn as adornment is zakatable for Hanafis only;
     # jewellery kept as savings is zakatable for every school. Money lent to
-    # someone who will repay it is zakatable as if it were held.
+    # someone who will repay it is zakatable as if it were held; money that may
+    # never come back owes nothing until it is repaid.
     def treatment_for_intent(intent)
       case intent
       when "personal" then :exempt
+      when "owed_doubtful" then :on_repayment
       when "jewelry_worn" then madhab == "hanafi" ? :zakatable : :exempt
       else :zakatable
       end

@@ -35,6 +35,7 @@ class ZakatController < ApplicationController
         gold_price: amount_param(:gold_price, default_metal_price("gold")),
         silver_price: amount_param(:silver_price, default_metal_price("silver")),
         extra: amount_param(:extra, 0),
+        past_zakat: amount_param(:past_zakat, 0),
         retirement: params[:retirement].presence_in(Zakat::Assessment::RETIREMENT_OPTIONS) || "full",
         shares: params[:shares].presence_in(Zakat::Assessment::SHARES_OPTIONS) || "market",
         intent: intent_params,
@@ -51,7 +52,8 @@ class ZakatController < ApplicationController
         intents: @query[:intent],
         retirement: @query[:retirement],
         shares: @query[:shares],
-        ownership: @query[:ownership]
+        ownership: @query[:ownership],
+        past_zakat: @query[:past_zakat]
       )
 
       # Carry the capped extra forward, so the input and links show what counts.
